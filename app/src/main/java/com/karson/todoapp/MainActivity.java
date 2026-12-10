@@ -483,6 +483,9 @@ public class MainActivity extends AppCompatActivity
             popup.getMenu().add("In 2 days  +2d").setOnMenuItemClickListener(mi -> { postponeTask(item, 2); return true; });
             popup.getMenu().add("In 3 days  +3d").setOnMenuItemClickListener(mi -> { postponeTask(item, 3); return true; });
             popup.getMenu().add(R.string.fast_forward).setOnMenuItemClickListener(mi -> { openFastForwardPicker(item); return true; });
+            if (item.repeatRule != null) {
+                popup.getMenu().add(R.string.pause_repeat).setOnMenuItemClickListener(mi -> { openPauseRepeatPicker(item); return true; });
+            }
         }
 
         // Alarm actions (dated, non-virtual tasks can ring at a time on their day).
@@ -596,6 +599,41 @@ public class MainActivity extends AppCompatActivity
         }, base.getYear(), base.getMonthValue() - 1, base.getDayOfMonth());
         dialog.getDatePicker().setMinDate(today.atStartOfDay(java.time.ZoneId.systemDefault())
                 .toInstant().toEpochMilli());
+        dialog.show();
+    }
+
+    /**
+     * Pause a repeating task until a picked day: it moves to the first day on its schedule on or
+     * after that day, keeping its rhythm, so nothing shows in between. Only the due/start date
+     * changes, so the web app sees the same thing through sync.
+     */
+    private void openPauseRepeatPicker(Item item) {
+        if (item.noDue || item.repeatRule == null) return;
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.time.LocalDate current;
+        try {
+            current = java.time.LocalDate.parse(item.itemDate());
+        } catch (Exception e) {
+            current = today;
+        }
+        java.time.LocalDate min = (current.isBefore(today) ? today : current).plusDays(1);
+        android.app.DatePickerDialog dialog = new android.app.DatePickerDialog(this, (view, year, month, day) -> {
+            String picked = java.time.LocalDate.of(year, month + 1, day).toString();
+            String resume = com.karson.todoapp.logic.RepeatRules.resumeDate(item, picked);
+            if (resume == null) {
+                android.widget.Toast.makeText(this, R.string.pause_repeat_ends, android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (item.isEvent()) item.startDate = resume;
+            else item.dueDate = resume;
+            item.minShowTime = null;
+            persistTasksAndRender();
+            android.widget.Toast.makeText(this, getString(R.string.pause_repeat_done, java.time.LocalDate.parse(resume).format(java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }, min.getYear(), min.getMonthValue() - 1, min.getDayOfMonth());
+        dialog.getDatePicker().setMinDate(min.atStartOfDay(java.time.ZoneId.systemDefault())
+                .toInstant().toEpochMilli());
+        dialog.setTitle(R.string.pause_repeat_title);
         dialog.show();
     }
 

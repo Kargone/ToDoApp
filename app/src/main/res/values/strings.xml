@@ -80,6 +80,10 @@
 
     <!-- Fast forward -->
     <string name="fast_forward">Pick a date…</string>
+    <string name="pause_repeat">Pause until…</string>
+    <string name="pause_repeat_title">Repeat again from</string>
+    <string name="pause_repeat_done">Paused. Repeats again %1$s</string>
+    <string name="pause_repeat_ends">The repeat stops before that date, so there\'s nothing to resume.</string>
 
     <!-- Widgets -->
     <string name="widget_quick_add_label">Add task</string>

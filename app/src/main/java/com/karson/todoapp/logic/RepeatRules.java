@@ -131,6 +131,29 @@ public final class RepeatRules {
         return null;
     }
 
+    /**
+     * Pause a repeating task until {@code resumeIso}: the first date on or after it that the rule
+     * lands on, measured from the task's current anchor so the rhythm is kept (an every-other-week
+     * task comes back on one of its original weeks). Null if the task doesn't repeat or the rule
+     * stops before then.
+     */
+    public static String resumeDate(Item task, String resumeIso) {
+        if (task.repeatRule == null || resumeIso == null) return null;
+        RepeatRule rule = task.repeatRule;
+        String anchorIso = task.isEvent() ? task.startDate : task.dueDate;
+        if (anchorIso == null || anchorIso.isEmpty()) return null;
+        LocalDate candidate = LocalDate.parse(resumeIso);
+        LocalDate anchor = LocalDate.parse(anchorIso);
+        if (candidate.isBefore(anchor)) candidate = anchor;
+        for (int i = 0; i < MAX_SCAN_DAYS; i++) {
+            String iso = candidate.toString();
+            if (rule.stopDate != null && !rule.stopDate.isEmpty() && iso.compareTo(rule.stopDate) > 0) return null;
+            if (matches(task, iso, rule, anchorIso)) return iso;
+            candidate = candidate.plusDays(1);
+        }
+        return null;
+    }
+
     public static Item createOccurrence(Item task, String dateIso) {
         Item occ = task.copy();
         occ.id = task.id + "-occ-" + dateIso;
