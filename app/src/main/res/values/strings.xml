@@ -92,6 +92,8 @@
 
     <string name="delete_item_confirm">Delete this item? This cannot be undone.</string>
     <string name="delete">Delete</string>
+    <string name="repeat_needs_days">Pick at least one day for this to repeat on.</string>
+    <string name="repeat_stops_first">This repeat stops before its first date. Pick a later stop date.</string>
     <string name="events_need_times">Events require both start and end times.</string>
     <string name="pick_date">Pick a date</string>
     <string name="pick_time">Pick a time</string>

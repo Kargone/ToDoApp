@@ -243,6 +243,17 @@ public class AddItemSheet extends BottomSheetDialogFragment {
         renderTime(endTimeView, endTime);
     }
 
+    /** The repeat's first date, or null (after telling the user why) if it would never happen. */
+    private String firstRepeatDate(String startIso, RepeatRule rule, Item item) {
+        String first = RepeatRules.nextValidStartDate(startIso, rule, item);
+        if (first == null) {
+            boolean stopsFirst = RepeatRules.hasRepeatDays(rule) && !rule.stopDate.isEmpty();
+            Toast.makeText(requireContext(), stopsFirst ? R.string.repeat_stops_first : R.string.repeat_needs_days,
+                    Toast.LENGTH_LONG).show();
+        }
+        return first;
+    }
+
     private void submit(View root) {
         TextView input = root.findViewById(R.id.todo_input);
         String text = input.getText().toString().trim();
@@ -266,14 +277,16 @@ public class AddItemSheet extends BottomSheetDialogFragment {
                 return;
             }
             String sd = Dates.normalizeDate(startDate.isEmpty() ? today : startDate);
-            if (rule != null) sd = RepeatRules.nextValidStartDate(sd, rule, item);
+            if (rule != null) sd = firstRepeatDate(sd, rule, item);
+            if (sd == null) return;
             item.startDate = sd;
             item.startTime = startTime;
             item.endTime = endTime;
         } else {
             boolean nd = noDue.isChecked();
             String base = Dates.normalizeDate(nd ? today : (dueDate.isEmpty() ? today : dueDate));
-            if (rule != null) base = RepeatRules.nextValidStartDate(base, rule, item);
+            if (rule != null) base = firstRepeatDate(base, rule, item);
+            if (base == null) return;
             item.noDue = nd;
             item.section = nd ? (sectionSpinner.getSelectedItemPosition() == 1 ? "later" : "today") : "today";
             item.dueDate = nd ? today : base;

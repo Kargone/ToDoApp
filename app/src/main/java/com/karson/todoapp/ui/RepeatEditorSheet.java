@@ -7,6 +7,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,6 +15,7 @@ import androidx.annotation.Nullable;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.karson.todoapp.R;
+import com.karson.todoapp.logic.RepeatRules;
 import com.karson.todoapp.logic.ViewLogic;
 import com.karson.todoapp.model.RepeatRule;
 
@@ -109,10 +111,15 @@ public class RepeatEditorSheet extends BottomSheetDialogFragment {
 
         v.findViewById(R.id.repeat_cancel).setOnClickListener(x -> dismiss());
         v.findViewById(R.id.repeat_save).setOnClickListener(x -> {
+            RepeatRule edited = controls.toRule();
+            if (!RepeatRules.hasRepeatDays(edited)) {
+                Toast.makeText(requireContext(), R.string.repeat_needs_days, Toast.LENGTH_LONG).show();
+                return;
+            }
             if (host != null && taskId != null) {
                 String alarm = alarmSwitch.isChecked() && !alarmTime.isEmpty() ? alarmTime : null;
                 String notify = notifySwitch.isChecked() && !notifyTime.isEmpty() ? notifyTime : null;
-                host.onRepeatRuleSaved(taskId, controls.toRule(), alarm, notify);
+                host.onRepeatRuleSaved(taskId, edited, alarm, notify);
             }
             dismiss();
         });

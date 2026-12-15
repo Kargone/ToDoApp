@@ -32,6 +32,11 @@ public final class RepeatRules {
         return d.getDayOfWeek().getValue() % 7;
     }
 
+    /** The Sunday on or before {@code d}. */
+    private static LocalDate weekStart(LocalDate d) {
+        return d.minusDays(jsDay(d));
+    }
+
     private static int monthsBetween(LocalDate a, LocalDate b) {
         return (b.getYear() - a.getYear()) * 12 + (b.getMonthValue() - a.getMonthValue());
     }
@@ -73,7 +78,9 @@ public final class RepeatRules {
             case "week": {
                 if (rule.daysOfWeek == null || rule.daysOfWeek.isEmpty()) return false;
                 if (!rule.daysOfWeek.contains(jsDay(date))) return false;
-                long weeks = diffDays / 7;
+                // Calendar weeks, not 7-day blocks from the anchor: the anchor moves with every
+                // completion, so blocks would let a Mon/Wed rule repeat in its off week.
+                long weeks = ChronoUnit.DAYS.between(weekStart(anchor), weekStart(date)) / 7;
                 return weeks % interval == 0;
             }
             case "month": {
@@ -104,15 +111,32 @@ public final class RepeatRules {
         return (list != null && !list.isEmpty()) ? list : Arrays.asList(fallback);
     }
 
-    /** First date on or after {@code startIso} that matches the rule (anchored at startIso). */
+    /** False when the rule needs chosen days (weekly, or days of the month) and has none. */
+    public static boolean hasRepeatDays(RepeatRule rule) {
+        if ("week".equals(rule.unit)) return rule.daysOfWeek != null && !rule.daysOfWeek.isEmpty();
+        if ("month".equals(rule.unit) && !"weekday".equals(rule.monthPattern)) {
+            return rule.daysOfMonth != null && !rule.daysOfMonth.isEmpty();
+        }
+        return true;
+    }
+
+    /**
+     * First date on or after {@code startIso} that the rule lands on, or null if it stops first or
+     * never lands. A weekly rule starts on its next chosen day, even in the following week.
+     */
     public static String nextValidStartDate(String startIso, RepeatRule rule, Item item) {
+        if (!hasRepeatDays(rule)) return null;
         LocalDate candidate = LocalDate.parse(startIso);
         for (int i = 0; i < MAX_SCAN_DAYS; i++) {
             String iso = candidate.toString();
-            if (matches(item, iso, rule, startIso)) return iso;
+            if (rule.stopDate != null && !rule.stopDate.isEmpty() && iso.compareTo(rule.stopDate) > 0) return null;
+            boolean lands = "week".equals(rule.unit)
+                    ? rule.daysOfWeek.contains(jsDay(candidate))
+                    : matches(item, iso, rule, startIso);
+            if (lands) return iso;
             candidate = candidate.plusDays(1);
         }
-        return startIso;
+        return null;
     }
 
     /** The next occurrence date after the task's current anchor, or null if the rule has ended. */
